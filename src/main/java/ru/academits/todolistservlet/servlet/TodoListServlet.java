@@ -27,13 +27,9 @@ public class TodoListServlet extends HttpServlet {
         HttpSession session = req.getSession();
         String createError = (String) session.getAttribute("createError");
 
-        String createErrorHtml = "";
-
-        if (createError != null) {
-            createErrorHtml = "<div style=\"color: red\">" + StringEscapeUtils.escapeHtml4(createError) + "</div>";
-        }
-
         session.removeAttribute("createError");
+
+        req.setAttribute("createError", createError);
 
         String changeError = (String) session.getAttribute("changeError");
         Integer changeErrorItemId = (Integer) session.getAttribute("changeErrorItemId");
@@ -41,60 +37,15 @@ public class TodoListServlet extends HttpServlet {
         session.removeAttribute("changeError");
         session.removeAttribute("changeErrorItemId");
 
+        req.setAttribute("changeError", changeError);
+        req.setAttribute("changeErrorItemId", changeErrorItemId);
+
         TodoItemRepository todoItemRepository = new TodoItemInMemoryRepository();
         List<TodoItem> todoItems = todoItemRepository.getAll();
 
-        String baseUrl = req.getContextPath();
+        req.setAttribute("items", todoItems);
 
-        StringBuilder todoItemsHtml = new StringBuilder();
-
-        for (TodoItem todoItem : todoItems) {
-            String itemErrorHtml = "";
-
-            if (changeError != null && changeErrorItemId.equals(todoItem.getId())) {
-                itemErrorHtml = "<div style=\"color: red\">" + StringEscapeUtils.escapeHtml4(changeError) + "</div>";
-            }
-
-
-            todoItemsHtml.append("""
-                    <li>
-                        <form method="post" action="%s">
-                        <input type="hidden" name="todoItemId" value="%s">
-                        <input type="text" name="todoItemText" value="%s">
-                        <button type="submit" name="action" value="save">Save</button>
-                        <button type="submit" name="action" value="delete">Delete</button>
-                        %s
-                        </form>
-                    </li>
-                    """.formatted(baseUrl, todoItem.getId(), StringEscapeUtils.escapeHtml4(todoItem.getText()), itemErrorHtml));
-        }
-
-        resp.getWriter().println("""
-                <!DOCTYPE html>
-                <html>
-                <head>
-                    <title>TODO List</title>
-                    <meta charset="utf-8">
-                </head>
-                <body>
-                    <h1>TODO List</h1>
-                
-                    <form method="post" action="%s">
-                        <input type="hidden" name="action" value="create">
-                
-                        <label>Enter text:</label>
-                        <input type="text" name="todoItemText">
-                        <button type="submit">Create</button>
-                        %s
-                    </form>
-                
-                    <ul>
-                        %s
-                    </ul>
-                
-                </body>
-                </html>
-                """.formatted(baseUrl, createErrorHtml, todoItemsHtml.toString()));
+        req.getRequestDispatcher("/todo.jsp").forward(req, resp);
     }
 
     @Override
